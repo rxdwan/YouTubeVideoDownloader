@@ -22,7 +22,8 @@ A local YouTube downloader webapp powered by yt-dlp.
 3. Open http://localhost:5730 in your browser.
 
 ## Notes
-- Uses yt-dlp under the hood, therefore supports all sites yt-dlp supports
+- Uses yt-dlp under the hood, therefore supports all sites yt-dlp supports [*see full supported sites*](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+
 
 ## License
 MIT License
