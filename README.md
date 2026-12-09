@@ -26,4 +26,4 @@ A local YouTube downloader webapp powered by yt-dlp.
 
 ## License
 MIT License
-[Reade full license text here](LICENSE)
+[Read full license text here](LICENSE)
