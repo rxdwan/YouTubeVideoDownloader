@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>YT Downloader</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e0f;--surface:#161617;--surface2:#1e1e20;--surface3:#252527;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --text:#f0f0f0;--muted:#888;--dim:#555;
+  --red:#ff2d2d;--red-dim:rgba(255,45,45,0.12);
+  --green:#2de89a;--green-dim:rgba(45,232,154,0.1);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.1);
+  --radius:10px;--radius-sm:6px;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:40px 16px 80px}
+
+/* ── Header ── */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+.yt-logo{width:40px;height:40px;background:var(--red);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.yt-logo svg{width:22px;height:22px;fill:#fff}
+.header-text h1{font-size:20px;font-weight:600;letter-spacing:-0.3px}
+.header-text p{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ── Card ── */
+.card{width:100%;max-width:660px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px}
+
+/* ── Sys bar ── */
+.sys-bar{display:none;margin-bottom:16px;padding:10px 14px;background:var(--amber-dim);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius);font-size:12px;color:var(--amber);gap:8px;align-items:center;flex-wrap:wrap}
+.sys-bar.show{display:flex}
+.sys-bar i{font-size:14px;flex-shrink:0}
+
+/* ── URL row ── */
+.url-row{display:flex;gap:8px;margin-bottom:20px}
+.url-input{flex:1;height:44px;padding:0 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:"JetBrains Mono",monospace;font-size:13px;outline:none;transition:border-color 0.2s}
+.url-input:focus{border-color:var(--red)}
+.url-input::placeholder{color:var(--dim);font-family:"Inter",sans-serif}
+.btn{height:44px;padding:0 18px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background 0.15s;font-family:"Inter",sans-serif}
+.btn:hover{background:#2a2a2c}
+.btn:active{transform:scale(0.97)}
+.btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.btn i{font-size:16px}
+
+/* ── Preview ── */
+.preview{display:none;gap:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:20px;align-items:flex-start}
+.preview.show{display:flex}
+.thumb{flex-shrink:0;width:148px;height:84px;border-radius:var(--radius-sm);overflow:hidden;background:#111}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.meta{flex:1;min-width:0}
+.meta-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.meta-sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,0.06);color:var(--muted);border:1px solid var(--border);font-family:"JetBrains Mono",monospace}
+.chip.red{background:var(--red-dim);color:var(--red);border-color:rgba(255,45,45,0.25)}
+.chip.green{background:var(--green-dim);color:var(--green);border-color:rgba(45,232,154,0.25)}
+
+/* ── Section label ── */
+.section-label{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+
+/* ── Mode tabs ── */
+.mode-tabs{display:flex;gap:6px;margin-bottom:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:4px}
+.mode-tab{flex:1;height:34px;border:none;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.15s,color 0.15s;font-family:"Inter",sans-serif}
+.mode-tab:hover{color:var(--text)}
+.mode-tab.active{background:var(--surface);color:var(--text);border:1px solid var(--border2)}
+.mode-tab i{font-size:15px}
+
+/* ── Options ── */
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.opt-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.opt-box-label{font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.opt-box-label i{font-size:13px}
+select.opt-select{width:100%;height:34px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-family:"Inter",sans-serif;padding:0 30px 0 10px;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+select.opt-select:focus{border-color:var(--red)}
+select.opt-select option{background:#1a1a1c;color:var(--text)}
+.disabled-opt{opacity:0.35;pointer-events:none}
+
+/* ── Chapters panel ── */
+.chapters-panel{display:none;margin-bottom:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.chapters-panel.show{display:block}
+.chapters-header{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:10px}
+.chapters-header-left{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;flex-shrink:0}
+.chapters-header-left i{font-size:15px;color:var(--green)}
+/* search wrap */
+.chapters-search-wrap{flex:1;position:relative;display:flex;align-items:center;min-width:0}
+.chapters-search-wrap .search-icon{position:absolute;left:8px;font-size:13px;color:var(--dim);pointer-events:none;z-index:1}
+.chapters-search{width:100%;height:26px;padding:0 24px 0 26px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:12px;font-family:"Inter",sans-serif;outline:none;transition:border-color 0.15s}
+.chapters-search:focus{border-color:var(--red)}
+.chapters-search::placeholder{color:var(--dim)}
+.ch-search-clear{position:absolute;right:5px;width:18px;height:18px;border:none;background:none;color:var(--dim);cursor:pointer;font-size:15px;display:none;align-items:center;justify-content:center;padding:0;line-height:1}
+.ch-search-clear.show{display:flex}
+.ch-search-clear:hover{color:var(--text)}
+.chapters-actions{display:flex;gap:6px;flex-shrink:0}
+.chapters-actions button{height:26px;padding:0 10px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;font-family:"Inter",sans-serif;transition:color 0.15s,background 0.15s;white-space:nowrap}
+.chapters-actions button:hover{color:var(--text);background:var(--surface3)}
+.chapters-scroll{max-height:220px;overflow-y:auto}
+.chapters-scroll::-webkit-scrollbar{width:4px}
+.chapters-scroll::-webkit-scrollbar-track{background:transparent}
+.chapters-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.chapter-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);transition:background 0.1s;cursor:pointer}
+.chapter-row:last-child{border-bottom:none}
+.chapter-row:hover{background:var(--surface3)}
+.chapter-cb{width:16px;height:16px;accent-color:var(--red);cursor:pointer;flex-shrink:0}
+.chapter-num{font-size:11px;color:var(--dim);font-family:"JetBrains Mono",monospace;width:22px;flex-shrink:0;text-align:right}
+.chapter-title{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chapter-time{font-size:11px;color:var(--muted);font-family:"JetBrains Mono",monospace;flex-shrink:0}
+.chapters-no-results{padding:20px 14px;text-align:center;font-size:12px;color:var(--dim)}
+.chapters-footer{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--border);background:rgba(0,0,0,0.15)}
+.selected-count{font-size:12px;color:var(--muted);flex:1}
+.selected-count span{color:var(--text);font-weight:500}
+
+/* ── Download button ── */
+.dl-btn{width:100%;height:48px;border-radius:var(--radius);border:none;background:var(--red);color:#fff;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background 0.15s,transform 0.1s;font-family:"Inter",sans-serif;position:relative;overflow:hidden}
+.dl-btn:hover{background:#e02525}
+.dl-btn:active{transform:scale(0.98)}
+.dl-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.dl-btn i{font-size:20px}
+
+/* ── Modrinth-style init burst ── */
+@keyframes burst-ring{
+  0%{transform:translate(-50%,-50%) scale(0.3);opacity:0.9}
+  70%{transform:translate(-50%,-50%) scale(1.6);opacity:0.4}
+  100%{transform:translate(-50%,-50%) scale(2.2);opacity:0}
+}
+@keyframes burst-icon{
+  0%{transform:translate(-50%,-50%) scale(0.5);opacity:1}
+  40%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+}
+.dl-burst{position:fixed;pointer-events:none;z-index:9999}
+.dl-burst-ring{position:absolute;top:50%;left:50%;width:64px;height:64px;border-radius:50%;background:rgba(255,45,45,0.25);animation:burst-ring 0.55s cubic-bezier(0.22,1,0.36,1) forwards}
+.dl-burst-icon{position:absolute;top:50%;left:50%;width:36px;height:36px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;margin:-18px 0 0 -18px;animation:burst-icon 0.55s cubic-bezier(0.22,1,0.36,1) forwards}
+.dl-burst-icon i{font-size:18px;color:#fff}
+
+/* ── Status ── */
+.status{min-height:20px;margin-top:10px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.status.err{color:#ff6b6b}
+.status.ok{color:var(--green)}
+.status i{font-size:15px}
+.spinner{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--red);border-radius:50%;animation:spin 0.6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Divider ── */
+.divider{height:1px;background:var(--border);margin:24px 0}
+
+/* ── Thumb row ── */
+.thumb-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.thumb-row-left{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.thumb-row-left i{font-size:16px}
+
+/* ── Downloads section ── */
+.downloads-section{width:100%;max-width:660px;margin-top:16px}
+.downloads-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:0 2px}
+.downloads-title{font-size:13px;font-weight:600;color:var(--muted);flex:1;display:flex;align-items:center;gap:7px}
+.downloads-title i{font-size:15px}
+.dl-search-wrap{position:relative;display:flex;align-items:center}
+.dl-search-wrap .search-icon{position:absolute;left:8px;font-size:12px;color:var(--dim);pointer-events:none;z-index:1}
+.dl-search{width:0;height:28px;padding:0;background:var(--surface2);border:1px solid transparent;border-radius:var(--radius-sm);color:var(--text);font-size:12px;font-family:"Inter",sans-serif;outline:none;transition:width 0.25s,border-color 0.2s,padding 0.25s;overflow:hidden}
+.dl-search.open{width:170px;padding:0 28px 0 26px;border-color:var(--border2)}
+.dl-search.open:focus{border-color:var(--red)}
+.dl-search::placeholder{color:var(--dim)}
+.dl-search-btn{width:28px;height:28px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface2);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:color 0.15s,background 0.15s;flex-shrink:0}
+.dl-search-btn:hover{color:var(--text);background:var(--surface3)}
+.dl-search-btn.active{color:var(--red);border-color:rgba(255,45,45,0.3)}
+.dl-search-clear{position:absolute;right:5px;width:16px;height:16px;border:none;background:none;color:var(--dim);cursor:pointer;font-size:14px;display:none;align-items:center;justify-content:center;padding:0}
+.dl-search-clear.show{display:flex}
+.dl-search-clear:hover{color:var(--text)}
+.downloads-list{display:flex;flex-direction:column;gap:8px}
+
+/* ── Download card ── */
+.dl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;transition:border-color 0.15s}
+.dl-card:hover{border-color:var(--border2)}
+.dl-card.done{border-color:rgba(45,232,154,0.2)}
+.dl-card.errored{border-color:rgba(255,45,45,0.2)}
+.dl-card-top{display:flex;align-items:flex-start;gap:10px}
+.dl-card-icon{width:32px;height:32px;border-radius:8px;background:var(--red-dim);border:1px solid rgba(255,45,45,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.dl-card-icon i{font-size:16px;color:var(--red)}
+.dl-card.done .dl-card-icon{background:var(--green-dim);border-color:rgba(45,232,154,0.25)}
+.dl-card.done .dl-card-icon i{color:var(--green)}
+.dl-card.errored .dl-card-icon{background:var(--red-dim);border-color:rgba(255,45,45,0.3)}
+.dl-card-info{flex:1;min-width:0}
+.dl-card-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.dl-card-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dl-card-badge{font-size:10px;padding:1px 6px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-family:"JetBrains Mono",monospace;color:var(--dim)}
+.dl-card-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+/* cancel btn - only visible on hover */
+.dl-cancel-btn{width:26px;height:26px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--dim);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:0;transition:opacity 0.15s,color 0.15s,background 0.15s;pointer-events:none}
+.dl-card:hover .dl-cancel-btn{opacity:1;pointer-events:auto}
+.dl-cancel-btn:hover{color:#ff6b6b;background:var(--red-dim);border-color:rgba(255,45,45,0.3)}
+.dl-save-btn{height:28px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid rgba(45,232,154,0.3);background:var(--green-dim);color:var(--green);font-size:11px;font-weight:500;cursor:pointer;display:none;align-items:center;gap:5px;white-space:nowrap;font-family:"Inter",sans-serif;text-decoration:none;transition:background 0.15s}
+.dl-save-btn:hover{background:rgba(45,232,154,0.18)}
+.dl-card.done .dl-save-btn{display:flex}
+
+/* ── progress bar inside card ── */
+.dl-card-progress{margin-top:10px}
+.dl-card-progress-label{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:5px}
+.dl-card-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.dl-card-fill{height:100%;background:var(--red);border-radius:2px;transition:width 0.35s;width:0%}
+.dl-card.done .dl-card-fill{background:var(--green);width:100%!important}
+.dl-card.errored .dl-card-fill{background:#ff4444}
+
+/* ── chapter sub-bars inside card ── */
+.dl-card-chapters{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.dl-ch-row{display:flex;align-items:center;gap:8px}
+.dl-ch-name{font-size:11px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dl-ch-pct{font-size:10px;font-family:"JetBrains Mono",monospace;color:var(--dim);width:30px;text-align:right;flex-shrink:0}
+.dl-ch-bar{width:80px;height:3px;background:var(--border);border-radius:2px;overflow:hidden;flex-shrink:0}
+.dl-ch-fill{height:100%;background:var(--red);border-radius:2px;transition:width 0.3s;width:0%}
+.dl-ch-fill.done{background:var(--green)}
+.dl-ch-fill.err{background:#ff4444}
+.dl-ch-save{font-size:10px;color:var(--green);text-decoration:none;flex-shrink:0;white-space:nowrap;display:none}
+.dl-ch-save.show{display:inline}
+
+/* ── Cache bar ── */
+.cache-bar{margin-top:12px;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);display:flex;align-items:center;gap:10px;width:100%;max-width:660px}
+.cache-bar-info{flex:1;min-width:0}
+.cache-bar-title{font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
+.cache-bar-title i{font-size:14px;color:var(--amber)}
+.cache-bar-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.cache-size{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--amber);font-weight:500;margin-right:4px}
+.clear-btn{height:30px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid rgba(245,158,11,0.3);background:var(--amber-dim);color:var(--amber);font-size:11px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:"Inter",sans-serif;white-space:nowrap;transition:background 0.15s}
+.clear-btn:hover{background:rgba(245,158,11,0.18)}
+.clear-btn i{font-size:13px}
+
+/* ── Footer ── */
+.footer{margin-top:24px;font-size:11px;color:var(--dim);text-align:center;line-height:1.7}
+.footer a{color:var(--muted);text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="yt-logo">
+    <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+  </div>
+  <div class="header-text">
+    <h1>YT Downloader</h1>
+    <p>powered by yt-dlp &mdash; runs locally</p>
+  </div>
+</div>
+
+<div class="card">
+  <!-- System warnings -->
+  <div class="sys-bar" id="sysBar"><i class="ti ti-alert-triangle"></i><span id="sysBarText"></span></div>
+
+  <!-- URL -->
+  <div class="url-row">
+    <input class="url-input" id="urlInput" type="text" placeholder="Paste YouTube URL..." autocomplete="off" spellcheck="false"/>
+    <button class="btn" onclick="loadInfo()"><i class="ti ti-search"></i> Load</button>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview" id="preview">
+    <div class="thumb"><img id="thumbImg" src="" alt="thumbnail"/></div>
+    <div class="meta">
+      <div class="meta-title" id="metaTitle">--</div>
+      <div class="meta-sub" id="metaSub"></div>
+      <div class="chips" id="metaChips"></div>
+    </div>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="section-label">Download mode</div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-video" onclick="setMode('video')"><i class="ti ti-player-play"></i> Video + Audio</button>
+    <button class="mode-tab" id="tab-audio" onclick="setMode('audio')"><i class="ti ti-music"></i> Audio Only</button>
+    <button class="mode-tab" id="tab-mute" onclick="setMode('mute')"><i class="ti ti-volume-off"></i> Silent Video</button>
+  </div>
+
+  <!-- Options -->
+  <div class="opts-grid">
+    <div class="opt-box" id="qualityBox">
+      <div class="opt-box-label"><i class="ti ti-movie"></i> Video quality</div>
+      <select class="opt-select" id="qualitySelect">
+        <option value="2160">4K -- 2160p</option>
+        <option value="1440">QHD -- 1440p</option>
+        <option value="1080" selected>Full HD -- 1080p</option>
+        <option value="720">HD -- 720p</option>
+        <option value="480">SD -- 480p</option>
+        <option value="360">360p</option>
+        <option value="240">240p</option>
+        <option value="144">144p</option>
+      </select>
+    </div>
+    <div class="opt-box" id="audioBox">
+      <div class="opt-box-label"><i class="ti ti-headphones"></i> Audio format</div>
+      <select class="opt-select" id="audioSelect">
+        <option value="mp3" selected>MP3</option>
+        <option value="m4a">M4A</option>
+        <option value="ogg">OGG Vorbis</option>
+        <option value="wav">WAV</option>
+        <option value="opus">OPUS</option>
+        <option value="flac">FLAC</option>
+        <option value="best">Best (original)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Chapters panel -->
+  <div class="chapters-panel" id="chaptersPanel">
+    <div class="chapters-header">
+      <div class="chapters-header-left">
+        <i class="ti ti-bookmark"></i>
+        <span id="chaptersCount">0 chapters</span>
+      </div>
+      <div class="chapters-search-wrap">
+        <i class="ti ti-search search-icon"></i>
+        <input class="chapters-search" id="chaptersSearch" type="text" placeholder="Search chapters..." autocomplete="off" spellcheck="false" oninput="filterChapters(this.value)"/>
+        <button class="ch-search-clear" id="chSearchClear" onclick="clearChapterSearch()" title="Clear">x</button>
+      </div>
+      <div class="chapters-actions">
+        <button onclick="selectAllChapters()">All</button>
+        <button onclick="deselectAllChapters()">None</button>
+      </div>
+    </div>
+    <div class="chapters-scroll" id="chaptersList"></div>
+    <div class="chapters-footer">
+      <div class="selected-count" id="selectedCount"><span>0</span> selected</div>
+      <button class="btn" style="height:32px;font-size:12px" onclick="downloadSelected()">
+        <i class="ti ti-download"></i> Download selected
+      </button>
+    </div>
+  </div>
+
+  <!-- Main download button -->
+  <button class="dl-btn" id="dlBtn" onclick="startDownload()">
+    <i class="ti ti-download"></i> Download
+  </button>
+
+  <!-- Status -->
+  <div class="status" id="statusBar"></div>
+
+  <div class="divider"></div>
+
+  <!-- Thumbnail -->
+  <div class="thumb-row">
+    <div class="thumb-row-left"><i class="ti ti-photo"></i> Download thumbnail only</div>
+    <button class="btn" onclick="downloadThumb()"><i class="ti ti-photo-down"></i> Save thumbnail</button>
+  </div>
+</div>
+
+<!-- Downloads section -->
+<div class="downloads-section" id="downloadsSection" style="display:none">
+  <div class="downloads-header">
+    <div class="downloads-title"><i class="ti ti-stack-2"></i> Downloads</div>
+    <!-- search -->
+    <div class="dl-search-wrap">
+      <i class="ti ti-search search-icon" style="font-size:12px"></i>
+      <input class="dl-search" id="dlSearch" type="text" placeholder="Search downloads..." autocomplete="off" spellcheck="false" oninput="filterDownloads(this.value)"/>
+      <button class="dl-search-clear" id="dlSearchClear" onclick="clearDlSearch()">x</button>
+    </div>
+    <button class="dl-search-btn" id="dlSearchBtn" onclick="toggleDlSearch()" title="Search downloads">
+      <i class="ti ti-search"></i>
+    </button>
+  </div>
+  <div class="downloads-list" id="downloadsList"></div>
+</div>
+
+<!-- Cache bar -->
+<div class="cache-bar" id="cacheBar" style="display:none">
+  <div class="cache-bar-info">
+    <div class="cache-bar-title"><i class="ti ti-database"></i> Temp cache -- files stored locally</div>
+    <div class="cache-bar-sub" id="cacheBarSub">Save what you need, then clear to free disk space.</div>
+  </div>
+  <span class="cache-size" id="cacheSizeLabel">0 B</span>
+  <button class="clear-btn" onclick="clearCache()"><i class="ti ti-trash"></i> Clear all</button>
+</div>
+
+<div class="footer">
+  Runs locally via <a href="https://github.com/yt-dlp/yt-dlp" target="_blank">yt-dlp</a>. No data leaves your machine.
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════ */
+let currentVideoId = null;
+let currentMode    = "video";
+let currentUrl     = "";
+let currentChapters = [];
+
+// Map of jobId -> { jobId, title, isBatch, pollTimer, cancelled, el }
+const activeDownloads = new Map();
+
+/* ═══════════════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════════════════ */
+(async function boot(){
+  try {
+    const r = await fetch("/system");
+    const info = await r.json();
+    const w = [];
+    if (!info.ytdlp)  w.push("yt-dlp not found -- install with: pip install yt-dlp");
+    if (!info.ffmpeg) w.push("ffmpeg not found -- audio conversion & merging disabled");
+    if (!info.node)   w.push("node not found -- using slower Python JS runtime");
+    if (w.length) {
+      document.getElementById("sysBarText").textContent = w.join("  |  ");
+      document.getElementById("sysBar").classList.add("show");
+    }
+  } catch {}
+  refreshCacheBar();
+})();
+
+/* ═══════════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════════════ */
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function extractVideoId(url){
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("?")[0];
+    if (u.hostname.includes("youtube.com")){
+      if (u.pathname.includes("/shorts/")) return u.pathname.split("/shorts/")[1].split("?")[0];
+      if (u.pathname.includes("/live/"))   return u.pathname.split("/live/")[1].split("?")[0];
+      return u.searchParams.get("v");
+    }
+  } catch {}
+  const m = url.match(/(?:v=|youtu\.be\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function fmtTime(secs){
+  secs = Math.round(secs || 0);
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+  if (h) return `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  return `${m}:${String(s).padStart(2,"0")}`;
+}
+
+function setStatus(msg, type){
+  const el = document.getElementById("statusBar");
+  el.className = "status" + (type ? " "+type : "");
+  if (!msg){ el.innerHTML=""; return; }
+  if (type==="loading") el.innerHTML = '<div class="spinner"></div> '+msg;
+  else el.innerHTML = `<i class="ti ${type==="err"?"ti-alert-circle":"ti-circle-check"}"></i> `+msg;
+}
+
+function setMode(mode){
+  currentMode = mode;
+  ["video","audio","mute"].forEach(m => document.getElementById("tab-"+m).classList.toggle("active", m===mode));
+  document.getElementById("qualityBox").classList.toggle("disabled-opt", mode==="audio");
+  document.getElementById("audioBox").classList.toggle("disabled-opt",  mode==="mute");
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODRINTH BURST ANIMATION
+══════════════════════════════════════════════════════════ */
+function fireBurst(btn){
+  const rect = btn.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top  + rect.height/2;
+
+  const wrap = document.createElement("div");
+  wrap.className = "dl-burst";
+  wrap.style.cssText = `left:${cx}px;top:${cy}px;`;
+
+  wrap.innerHTML = `
+    <div class="dl-burst-ring"></div>
+    <div class="dl-burst-icon"><i class="ti ti-download"></i></div>
+  `;
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 650);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CHAPTERS UI
+══════════════════════════════════════════════════════════ */
+function renderChapters(chapters){
+  currentChapters = chapters;
+  const panel = document.getElementById("chaptersPanel");
+  const list  = document.getElementById("chaptersList");
+
+  if (!chapters || chapters.length === 0){ panel.classList.remove("show"); return; }
+
+  document.getElementById("chaptersCount").textContent =
+    `${chapters.length} chapter${chapters.length>1?"s":""}`;
+
+  // reset search
+  const si = document.getElementById("chaptersSearch");
+  if (si) si.value = "";
+  document.getElementById("chSearchClear")?.classList.remove("show");
+
+  list.innerHTML = chapters.map((ch, i) => `
+    <div class="chapter-row" id="chrow${i}" onclick="toggleChapter(${i})">
+      <input class="chapter-cb" type="checkbox" id="ch${i}" checked onclick="event.stopPropagation();updateSelectedCount()">
+      <span class="chapter-num">${i+1}</span>
+      <span class="chapter-title">${escHtml(ch.title)}</span>
+      <span class="chapter-time">${fmtTime(ch.start_time)} - ${fmtTime(ch.end_time)}</span>
+    </div>
+  `).join("");
+
+  updateSelectedCount();
+  panel.classList.add("show");
+}
+
+function filterChapters(q){
+  q = q.trim().toLowerCase();
+  document.getElementById("chSearchClear").classList.toggle("show", q.length>0);
+  let visible = 0;
+  currentChapters.forEach((ch, i)=>{
+    const row = document.getElementById("chrow"+i);
+    if (!row) return;
+    const show = !q || ch.title.toLowerCase().includes(q);
+    row.style.display = show ? "" : "none";
+    if (show) visible++;
+  });
+  let noRes = document.getElementById("chNoResults");
+  if (visible===0 && q){
+    if (!noRes){
+      noRes = document.createElement("div");
+      noRes.id = "chNoResults";
+      noRes.className = "chapters-no-results";
+      document.getElementById("chaptersList").appendChild(noRes);
+    }
+    noRes.textContent = `No chapters matching "${q}"`;
+    noRes.style.display = "";
+  } else if (noRes) noRes.style.display = "none";
+}
+
+function clearChapterSearch(){
+  const i = document.getElementById("chaptersSearch");
+  i.value = ""; filterChapters(""); i.focus();
+}
+
+function toggleChapter(i){
+  const cb = document.getElementById("ch"+i);
+  cb.checked = !cb.checked;
+  updateSelectedCount();
+}
+
+function updateSelectedCount(){
+  const n = getSelectedChapterIndices().length;
+  document.getElementById("selectedCount").innerHTML = `<span>${n}</span> selected`;
+}
+
+function selectAllChapters(){
+  currentChapters.forEach((_,i)=>{
+    const r=document.getElementById("chrow"+i), c=document.getElementById("ch"+i);
+    if (c && r && r.style.display!=="none") c.checked=true;
+  });
+  updateSelectedCount();
+}
+
+function deselectAllChapters(){
+  currentChapters.forEach((_,i)=>{
+    const r=document.getElementById("chrow"+i), c=document.getElementById("ch"+i);
+    if (c && r && r.style.display!=="none") c.checked=false;
+  });
+  updateSelectedCount();
+}
+
+function getSelectedChapterIndices(){
+  return currentChapters.map((_,i)=>i).filter(i=>document.getElementById("ch"+i)?.checked);
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOAD INFO
+══════════════════════════════════════════════════════════ */
+async function loadInfo(){
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url){ setStatus("Paste a YouTube URL first","err"); return; }
+  const vid = extractVideoId(url);
+  if (!vid){ setStatus("Could not find a valid YouTube video ID in this URL","err"); return; }
+  currentVideoId = vid; currentUrl = url;
+  setStatus("Fetching video info...","loading");
+  document.getElementById("chaptersPanel").classList.remove("show");
+  try {
+    const res  = await fetch("/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const data = await res.json();
+    if (data.error){ setStatus(data.error,"err"); return; }
+
+    document.getElementById("thumbImg").src = data.thumbnail || `https://img.youtube.com/vi/${vid}/maxresdefault.jpg`;
+    document.getElementById("metaTitle").textContent = data.title || vid;
+    document.getElementById("metaSub").textContent =
+      (data.uploader||"") + (data.duration_string ? " · "+data.duration_string : "");
+
+    const chapChip = data.chapters?.length
+      ? `<span class="chip green"><i class="ti ti-bookmark" style="font-size:10px"></i> ${data.chapters.length} chapters</span>` : "";
+    document.getElementById("metaChips").innerHTML =
+      `<span class="chip red">${data.ext||"mp4"}</span>` +
+      (data.view_count ? `<span class="chip">${Number(data.view_count).toLocaleString()} views</span>` : "") +
+      (data.upload_date ? `<span class="chip">${data.upload_date.slice(0,4)}</span>` : "") +
+      chapChip;
+
+    document.getElementById("preview").classList.add("show");
+    renderChapters(data.chapters || []);
+    setStatus("Ready to download","ok");
+  } catch(e){ setStatus("Error fetching info: "+e.message,"err"); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   START DOWNLOAD (whole video)
+══════════════════════════════════════════════════════════ */
+async function startDownload(){
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url){ setStatus("Paste a URL first","err"); return; }
+  currentUrl = url;
+  currentVideoId = extractVideoId(url);
+
+  fireBurst(document.getElementById("dlBtn"));
+  setStatus("Starting download...","loading");
+
+  const title   = document.getElementById("metaTitle").textContent || url;
+  const quality = document.getElementById("qualitySelect").value;
+  const audioFmt= document.getElementById("audioSelect").value;
+
+  try {
+    const res  = await fetch("/download",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({url, mode:currentMode, quality, audio_format:audioFmt})
+    });
+    const data = await res.json();
+    if (data.error){ setStatus(data.error,"err"); return; }
+    setStatus("","");
+    spawnDownloadCard(data.job_id, title, currentMode, false, []);
+  } catch(e){ setStatus("Error: "+e.message,"err"); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   START CHAPTER BATCH
+══════════════════════════════════════════════════════════ */
+async function downloadSelected(){
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url){ setStatus("Paste a URL first","err"); return; }
+  const indices = getSelectedChapterIndices();
+  if (!indices.length){ setStatus("Select at least one chapter","err"); return; }
+
+  const selectedChapters = indices.map(i => currentChapters[i]);
+  const quality  = document.getElementById("qualitySelect").value;
+  const audioFmt = document.getElementById("audioSelect").value;
+  const title    = document.getElementById("metaTitle").textContent || url;
+
+  fireBurst(document.querySelector(".chapters-footer .btn"));
+  setStatus("Starting chapter download...","loading");
+
+  try {
+    const res  = await fetch("/download",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({url, mode:currentMode, quality, audio_format:audioFmt, chapters:selectedChapters})
+    });
+    const data = await res.json();
+    if (data.error){ setStatus(data.error,"err"); return; }
+    setStatus("","");
+    spawnDownloadCard(data.job_id, title, currentMode, true, selectedChapters);
+  } catch(e){ setStatus("Error: "+e.message,"err"); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   DOWNLOAD CARD + POLLING
+   Each download is fully independent -- no shared pollInterval
+══════════════════════════════════════════════════════════ */
+function spawnDownloadCard(jobId, title, mode, isBatch, chapters){
+  const section = document.getElementById("downloadsSection");
+  const list    = document.getElementById("downloadsList");
+  section.style.display = "";
+
+  const modeIcon = mode==="audio" ? "ti-music" : mode==="mute" ? "ti-volume-off" : "ti-player-play";
+  const modeLabel= mode==="audio" ? "Audio" : mode==="mute" ? "Silent" : "Video";
+
+  const chapterRows = isBatch ? chapters.map((ch,i)=>`
+    <div class="dl-ch-row" id="dlch_${jobId}_${i}">
+      <span class="dl-ch-name">${escHtml(ch.title)}</span>
+      <div class="dl-ch-bar"><div class="dl-ch-fill" id="dlchfill_${jobId}_${i}"></div></div>
+      <span class="dl-ch-pct" id="dlchpct_${jobId}_${i}">0%</span>
+      <a class="dl-ch-save" id="dlchsave_${jobId}_${i}" href="#" download>Save</a>
+    </div>
+  `).join("") : "";
+
+  const card = document.createElement("div");
+  card.className = "dl-card";
+  card.id = "dlcard_"+jobId;
+  card.innerHTML = `
+    <div class="dl-card-top">
+      <div class="dl-card-icon"><i class="ti ${modeIcon}"></i></div>
+      <div class="dl-card-info">
+        <div class="dl-card-title">${escHtml(title)}</div>
+        <div class="dl-card-meta">
+          <span class="dl-card-badge">${modeLabel}</span>
+          <span id="dlcard_meta_${jobId}">Starting...</span>
+        </div>
+      </div>
+      <div class="dl-card-actions">
+        <button class="dl-cancel-btn" title="Cancel download" onclick="cancelDownload('${jobId}')">
+          <i class="ti ti-x"></i>
+        </button>
+        <a class="dl-save-btn" id="dlsave_${jobId}" href="#" download>
+          <i class="ti ti-download" style="font-size:12px"></i> Save
+        </a>
+      </div>
+    </div>
+    <div class="dl-card-progress" id="dlprogwrap_${jobId}">
+      <div class="dl-card-progress-label">
+        <span id="dlprogtext_${jobId}">Connecting...</span>
+        <span id="dlprogpct_${jobId}">0%</span>
+      </div>
+      <div class="dl-card-bar"><div class="dl-card-fill" id="dlprogfill_${jobId}"></div></div>
+    </div>
+    ${isBatch ? `<div class="dl-card-chapters" id="dlchs_${jobId}">${chapterRows}</div>` : ""}
+  `;
+
+  // prepend newest on top
+  list.insertBefore(card, list.firstChild);
+  filterDownloads(document.getElementById("dlSearch").value); // apply current search
+
+  const state = { jobId, title, isBatch, cancelled:false, timer:null };
+  activeDownloads.set(jobId, state);
+
+  state.timer = setInterval(() => pollCard(jobId, isBatch, chapters), 850);
+}
+
+async function pollCard(jobId, isBatch, chapters){
+  const state = activeDownloads.get(jobId);
+  if (!state || state.cancelled) return;
+
+  let data;
+  try {
+    const r = await fetch("/progress/"+jobId);
+    data = await r.json();
+  } catch { return; }
+
+  const card     = document.getElementById("dlcard_"+jobId);
+  const metaEl   = document.getElementById("dlcard_meta_"+jobId);
+  const textEl   = document.getElementById("dlprogtext_"+jobId);
+  const pctEl    = document.getElementById("dlprogpct_"+jobId);
+  const fillEl   = document.getElementById("dlprogfill_"+jobId);
+  if (!card) return;
+
+  const pct = Math.round(data.percent || 0);
+  if (fillEl) fillEl.style.width = pct+"%";
+  if (pctEl)  pctEl.textContent  = pct+"%";
+  if (textEl) textEl.textContent = data.status_text || "Downloading...";
+
+  // per-chapter sub bars
+  if (isBatch && data.chapter_progress){
+    data.chapter_progress.forEach((cp, i)=>{
+      const fill = document.getElementById(`dlchfill_${jobId}_${i}`);
+      const pct2 = document.getElementById(`dlchpct_${jobId}_${i}`);
+      const save = document.getElementById(`dlchsave_${jobId}_${i}`);
+      if (fill){
+        fill.style.width = Math.round(cp.percent||0)+"%";
+        if (cp.done && !cp.error) fill.classList.add("done");
+        if (cp.error) fill.classList.add("err");
+      }
+      if (pct2){
+        if (cp.error)      pct2.textContent = "err";
+        else if (cp.done)  pct2.textContent = cp.filesize || "done";
+        else               pct2.textContent = Math.round(cp.percent||0)+"%";
+      }
+      if (save && cp.done && !cp.error && cp.filename){
+        save.href = "/file/"+cp.job_id;
+        save.download = cp.filename;
+        save.classList.add("show");
+      }
+    });
+  }
+
+  if (data.done){
+    clearInterval(state.timer);
+    activeDownloads.delete(jobId);
+
+    if (data.error){
+      card.classList.add("errored");
+      if (metaEl) metaEl.textContent = data.error;
+      if (textEl) textEl.textContent = "Failed";
+      if (pctEl)  pctEl.textContent  = "";
+    } else {
+      card.classList.add("done");
+      // hide progress bar label, show done icon
+      if (pctEl)  pctEl.textContent  = "";
+      if (textEl) textEl.textContent = "";
+      const progWrap = document.getElementById("dlprogwrap_"+jobId);
+      if (progWrap) progWrap.style.display = "none";
+
+      if (!isBatch){
+        const saveLink = document.getElementById("dlsave_"+jobId);
+        if (saveLink && data.filename){
+          saveLink.href     = "/file/"+jobId;
+          saveLink.download = data.filename;
+        }
+        if (metaEl) metaEl.textContent = data.filesize || "Done";
+      } else {
+        if (metaEl) metaEl.textContent = `${chapters.length} chapter${chapters.length>1?"s":""} done`;
+      }
+    }
+
+    // update card icon
+    const iconEl = card.querySelector(".dl-card-icon i");
+    if (iconEl){
+      if (data.error) iconEl.className = "ti ti-alert-circle";
+      else            iconEl.className = "ti ti-circle-check";
+    }
+
+    refreshCacheBar();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   CANCEL DOWNLOAD
+══════════════════════════════════════════════════════════ */
+async function cancelDownload(jobId){
+  const state = activeDownloads.get(jobId);
+  if (state){
+    clearInterval(state.timer);
+    state.cancelled = true;
+    activeDownloads.delete(jobId);
+  }
+  // tell server to kill the job
+  try {
+    await fetch("/cancel/"+jobId, {method:"POST"});
+  } catch {}
+
+  const card = document.getElementById("dlcard_"+jobId);
+  if (card) card.remove();
+
+  // hide section if empty
+  if (!document.getElementById("downloadsList").children.length)
+    document.getElementById("downloadsSection").style.display = "none";
+
+  refreshCacheBar();
+}
+
+/* ═══════════════════════════════════════════════════════
+   DOWNLOADS SEARCH
+══════════════════════════════════════════════════════════ */
+let dlSearchOpen = false;
+function toggleDlSearch(){
+  dlSearchOpen = !dlSearchOpen;
+  const inp = document.getElementById("dlSearch");
+  const btn = document.getElementById("dlSearchBtn");
+  inp.classList.toggle("open", dlSearchOpen);
+  btn.classList.toggle("active", dlSearchOpen);
+  if (dlSearchOpen) inp.focus();
+  else { inp.value=""; filterDownloads(""); document.getElementById("dlSearchClear").classList.remove("show"); }
+}
+
+function filterDownloads(q){
+  q = q.trim().toLowerCase();
+  document.getElementById("dlSearchClear").classList.toggle("show", q.length>0);
+  document.querySelectorAll(".dl-card").forEach(card=>{
+    const title = card.querySelector(".dl-card-title")?.textContent.toLowerCase() || "";
+    card.style.display = (!q || title.includes(q)) ? "" : "none";
+  });
+}
+
+function clearDlSearch(){
+  const i = document.getElementById("dlSearch");
+  i.value = ""; filterDownloads(""); i.focus();
+  document.getElementById("dlSearchClear").classList.remove("show");
+}
+
+/* ═══════════════════════════════════════════════════════
+   THUMBNAIL
+══════════════════════════════════════════════════════════ */
+function downloadThumb(){
+  if (!currentVideoId){ setStatus("Load a video first","err"); return; }
+  const a = document.createElement("a");
+  a.href = `https://img.youtube.com/vi/${currentVideoId}/maxresdefault.jpg`;
+  a.download = `thumb_${currentVideoId}.jpg`; a.target="_blank";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setStatus("Thumbnail saved","ok");
+}
+
+/* ═══════════════════════════════════════════════════════
+   CACHE
+══════════════════════════════════════════════════════════ */
+async function refreshCacheBar(){
+  try {
+    const r = await fetch("/cache");
+    const d = await r.json();
+    const bar = document.getElementById("cacheBar");
+    if (d.count > 0){
+      bar.style.display = "flex";
+      document.getElementById("cacheSizeLabel").textContent = d.total_human;
+      document.getElementById("cacheBarSub").innerHTML =
+        `<strong>${d.count} temp file${d.count!==1?"s":""}</strong> in <code>downloads/</code> -- clear to free disk space.`;
+    } else {
+      bar.style.display = "none";
+    }
+  } catch {}
+}
+
+async function clearCache(){
+  if (!confirm("Delete ALL cached files in downloads/?\n\nSave anything you need first.")) return;
+  try {
+    const r = await fetch("/cache/clear",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const d = await r.json();
+    if (d.ok){ setStatus("Cache cleared -- all temp files deleted","ok"); refreshCacheBar(); }
+    else setStatus("Failed to clear cache: "+d.error,"err");
+  } catch(e){ setStatus("Error: "+e.message,"err"); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   AUTO-LOAD ON PASTE / ENTER
+══════════════════════════════════════════════════════════ */
+document.getElementById("urlInput").addEventListener("paste", ()=>{
+  setTimeout(()=>{
+    const v = document.getElementById("urlInput").value.trim();
+    if (v.includes("youtube.com") || v.includes("youtu.be")) loadInfo();
+  }, 60);
+});
+document.getElementById("urlInput").addEventListener("keydown", e=>{
+  if (e.key==="Enter") loadInfo();
+});
+</script>
+</body>
+</html>
